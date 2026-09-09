@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Production builds
+dist/
+**/dist/
+
+# Environment variables & secrets
+.env
+.env.local
+.env.*.local
+
+# Local SQLite databases & logs
+*.sqlite
+*.sqlite3
+*.db
+*.log
+
+# IDE & OS metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
