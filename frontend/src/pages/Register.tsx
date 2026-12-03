@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Wallet, ArrowRight, Shield } from 'lucide-react';
+import { Wallet, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -32,7 +32,7 @@ export const Register: React.FC = () => {
         currency,
         monthly_income: monthlyIncome ? parseFloat(monthlyIncome) : 0,
       });
-      showToast('Account registered successfully! Welcome to SpendWise.', 'success');
+      showToast('Account created! Welcome to SpendWise.', 'success');
       navigate('/');
     } catch (err: any) {
       showToast(err.message || 'Registration failed', 'error');
@@ -42,11 +42,11 @@ export const Register: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl p-8 sm:p-10 space-y-6">
+    <div className="min-h-screen bg-[#07090e] app-mesh-bg flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md bg-[#0e131d]/95 border border-white/[0.08] rounded-3xl shadow-2xl p-8 sm:p-10 space-y-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-            <Wallet className="w-6 h-6 text-slate-950 font-bold" />
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/25">
+            <Wallet className="w-5 h-5 text-slate-950" />
           </div>
           <span className="text-2xl font-extrabold text-white tracking-tight font-outfit">
             Spend<span className="text-emerald-400">Wise</span>
@@ -55,36 +55,42 @@ export const Register: React.FC = () => {
 
         <div>
           <h2 className="text-2xl font-bold text-white font-outfit tracking-tight">Create Account</h2>
-          <p className="text-xs text-slate-400 mt-1">Start tracking expenses & budgets</p>
+          <p className="text-xs text-slate-400 mt-1">Start tracking cashflow, budgets, and subscriptions</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name *</label>
+            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+              Full Name *
+            </label>
             <input
               type="text"
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Vanraj Sharma"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address *</label>
+            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+              Email Address *
+            </label>
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1">Password *</label>
+            <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+              Password *
+            </label>
             <input
               type="password"
               required
@@ -92,17 +98,19 @@ export const Register: React.FC = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm focus:outline-none focus:border-emerald-500"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm focus:outline-none focus:border-emerald-500"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Currency</label>
+              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                Currency
+              </label>
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#141b29] border border-white/[0.08] text-white text-sm"
               >
                 <option value="₹">₹ (INR)</option>
                 <option value="$">$ (USD)</option>
@@ -112,13 +120,15 @@ export const Register: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">Monthly Income (₹)</label>
+              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                Monthly Income
+              </label>
               <input
                 type="number"
                 value={monthlyIncome}
                 onChange={(e) => setMonthlyIncome(e.target.value)}
                 placeholder="85000"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-white text-sm"
               />
             </div>
           </div>
@@ -126,9 +136,9 @@ export const Register: React.FC = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all"
+            className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
           >
-            Create Free Account <ArrowRight className="w-4 h-4" />
+            Create Account <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 

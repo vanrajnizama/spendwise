@@ -220,7 +220,7 @@ async function seedDefaultData(db: Database) {
     );
     await db.run(
       `INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)`,
-      [userId, 'Welcome to SpendWise!', 'Explore your financial insights, category budgets, and spending maps.', 'system']
+      [userId, 'Welcome to SpendWise!', 'Explore your financial insights, category budgets, and analytics.', 'system']
     );
   }
 }

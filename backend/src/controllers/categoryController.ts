@@ -7,9 +7,9 @@ export async function getCategories(req: AuthRequest, res: Response) {
     const userId = req.user!.id;
     const db = await getDb();
 
-    // Get categories for user or default global categories
+    // Get categories for user or global default categories
     const categories = await db.all(
-      `SELECT * FROM categories WHERE user_id = ? OR is_default = 1 ORDER BY is_default DESC, name ASC`,
+      `SELECT * FROM categories WHERE user_id = ? OR user_id IS NULL ORDER BY is_default DESC, name ASC`,
       [userId]
     );
 

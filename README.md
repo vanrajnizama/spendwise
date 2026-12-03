@@ -6,53 +6,36 @@
 
 ## 🌟 Key Features
 
-1. **Dashboard & Summary Cards**
-   - Live metrics: **Total Balance**, **Total Income**, **Total Expenses**, **Monthly Savings Amount & %**, and **Remaining Budget**.
+1. **Bento Financial Dashboard**
+   - Live metrics: **Net Cash Balance**, **Monthly Income**, **Monthly Expenses**, **Monthly Savings & %**, and **Budget Remaining**.
    - Interactive charts built with **Recharts**:
-     - *Income vs Expense Trend* (Bar Chart)
-     - *Monthly Spending Trend* (Line/Area Chart)
-     - *Expense Category Distribution* (Donut Chart)
-     - *Daily Spending Fluctuation* (Area Chart)
-   - Recent transactions table and top category/location widgets.
+     - *Monthly Income vs Expense Flow* (Bar Chart) & *Daily Spending Pulse* (Area Chart) switcher
+     - *Category Mix* (Donut Chart with center total readout)
+   - Active budget guardrails, recent ledger activity feed, subscriptions burn summary, and smart insights.
 
 2. **Transaction Ledger & Expense Management**
-   - Complete CRUD operations for income and expense transactions.
-   - Fields: Amount, Type, Category, Description, Date, Payment Method, Location, Geolocation, and Notes.
-   - Multi-field search, filtering by category, payment method, type, date range, and sorting.
+   - Complete CRUD operations (create, edit, delete) for income and expense transactions.
+   - Fields: Amount, Type, Category, Description, Date, Payment Method, and Notes.
+   - Multi-field search, quick type tabs, filtering by category, payment method, date range, and sorting.
    - One-click export to **CSV** and **PDF** statements.
 
-3. **Category Budget Management**
-   - Set monthly spending limits per category (e.g. Food: ₹12,000, Rent: ₹20,000).
-   - Visual multi-threshold progress bars:
-     - `0–70%`: **Normal** (Emerald)
-     - `70–90%`: **Warning** (Amber)
-     - `90–100%`: **Critical** (Orange/Red)
-     - `>100%`: **Overspent** (Bright Red alert)
+3. **Category Budget Guardrails & Category Studio**
+   - Set and edit monthly spending limits per category with daily safe-spend allowance.
+   - Visual multi-threshold progress bars (`On Track`, `Warning`, `Critical`, `Overspent`).
+   - Integrated Category Studio with custom icon and color swatch creation.
 
-4. **Spending Map & Location Analytics**
-   - Interactive **Leaflet / OpenStreetMap** visualization showing merchant locations (Ahmedabad, Vadodara, Mumbai, etc.).
-   - Explicit **"Use Current Location"** geolocation capture (respecting browser permissions without continuous background tracking).
-   - Location cards displaying spending totals, transaction counts, and category breakdowns.
+4. **Subscriptions & Recurring Bills**
+   - Manage recurring expenses (Netflix, Rent, Broadband, Gym) with monthly/yearly burn rate projections.
+   - Automated transaction posting when recurring due dates arrive.
 
-5. **Recurring Expenses & Subscriptions Engine**
-   - Manage monthly subscriptions (Netflix ₹649, Rent ₹20,000, Internet Broadband ₹999, Gym ₹1,500).
-   - Automated background transaction posting when recurring due dates arrive.
+5. **Analytics & Monthly Statement**
+   - Timeframe filtering (`7D`, `30D`, `This Month`, `Last Month`, `This Year`), payment channel breakdown, and daily velocity charts.
+   - Integrated Monthly Financial Statement with radial Budget Performance Score, largest expense spotlight, budget compliance audit, and downloadable **PDF Financial Statement**.
 
-6. **Smart Spending Insights**
-   - Algorithmic recommendation engine generating actionable insights:
-     - *"Your spending increased by 15% compared to last month."*
-     - *"Your highest spending category is Rent."*
-     - *"Your average daily spending is ₹1,592."*
-     - *"You are ₹14,232 below your monthly budget."*
-
-7. **Monthly Statement & Performance Audit**
-   - Generates monthly performance scores (e.g. 82/100).
-   - Identifies top categories, top locations, and largest single transactions.
-   - Downloadable formatted **PDF Financial Statement**.
-
-8. **Authentication & Profile Management**
+6. **Authentication, Notifications & Settings**
    - **JWT Authentication** with password hashing using **bcryptjs**.
-   - Profile management with preferred currency selector (`₹`, `$`, `€`, `£`), monthly income target, and password update.
+   - Topbar notification center popover with unread count, mark-all-read, and clear-all actions.
+   - Profile management with preferred currency (`₹`, `$`, `€`, `£`), Dark/Light theme switcher, monthly income target, and password update.
 
 ---
 

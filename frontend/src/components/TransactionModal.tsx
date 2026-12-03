@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, MapPin, Loader2 } from 'lucide-react';
+import { X, Loader2, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Category, Transaction } from '../types';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -11,6 +12,9 @@ interface TransactionModalProps {
   initialData?: Transaction | null;
 }
 
+const PAYMENT_METHODS = ['UPI', 'Credit Card', 'Debit Card', 'Net Banking', 'Cash', 'Wallet'];
+const QUICK_AMOUNTS = [100, 500, 1000, 5000];
+
 export const TransactionModal: React.FC<TransactionModalProps> = ({
   isOpen,
   onClose,
@@ -19,6 +23,8 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   initialData,
 }) => {
   const { showToast } = useToast();
+  const { user } = useAuth();
+  const currency = user?.currency || '₹';
 
   const [amount, setAmount] = useState<string>('');
   const [type, setType] = useState<'expense' | 'income'>('expense');
@@ -26,11 +32,7 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   const [description, setDescription] = useState<string>('');
   const [date, setDate] = useState<string>(new Date().toISOString().substring(0, 10));
   const [paymentMethod, setPaymentMethod] = useState<string>('UPI');
-  const [location, setLocation] = useState<string>('');
-  const [latitude, setLatitude] = useState<number | undefined>(undefined);
-  const [longitude, setLongitude] = useState<number | undefined>(undefined);
   const [notes, setNotes] = useState<string>('');
-  const [locating, setLocating] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
 
   useEffect(() => {
@@ -41,9 +43,6 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setDescription(initialData.description);
       setDate(initialData.date);
       setPaymentMethod(initialData.payment_method);
-      setLocation(initialData.location || '');
-      setLatitude(initialData.latitude);
-      setLongitude(initialData.longitude);
       setNotes(initialData.notes || '');
     } else {
       setAmount('');
@@ -52,46 +51,22 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
       setDescription('');
       setDate(new Date().toISOString().substring(0, 10));
       setPaymentMethod('UPI');
-      setLocation('');
-      setLatitude(undefined);
-      setLongitude(undefined);
       setNotes('');
     }
   }, [initialData, isOpen, categories]);
 
   if (!isOpen) return null;
 
-  const handleGetCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      showToast('Geolocation is not supported by your browser', 'error');
-      return;
-    }
-
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
-        setLatitude(lat);
-        setLongitude(lng);
-        setLocation(`Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
-        setLocating(false);
-        showToast('Location captured successfully', 'success');
-      },
-      (error) => {
-        console.error('Geolocation error:', error);
-        setLocating(false);
-        showToast('Unable to capture location. Please enter manually.', 'warning');
-      },
-      { timeout: 10000 }
-    );
+  const addQuickAmount = (delta: number) => {
+    const current = parseFloat(amount) || 0;
+    setAmount((current + delta).toString());
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!amount || parseFloat(amount) <= 0) {
-      showToast('Please enter a valid amount', 'error');
+      showToast('Please enter a valid positive amount', 'error');
       return;
     }
     if (!description.trim()) {
@@ -112,12 +87,9 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
         description: description.trim(),
         date,
         payment_method: paymentMethod,
-        location: location.trim() || undefined,
-        latitude,
-        longitude,
         notes: notes.trim() || undefined,
       });
-      showToast(`Transaction ${initialData ? 'updated' : 'added'} successfully`, 'success');
+      showToast(`Transaction ${initialData ? 'updated' : 'logged'} successfully`, 'success');
       onClose();
     } catch (err: any) {
       showToast(err.message || 'Failed to save transaction', 'error');
@@ -127,54 +99,57 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md">
+      <div className="bg-white dark:bg-[#0e131d] border border-slate-200 dark:border-white/[0.09] rounded-3xl shadow-2xl w-full max-w-lg overflow-hidden">
         {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700/80 flex items-center justify-between">
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white font-outfit">
-            {initialData ? 'Edit Transaction' : 'Add New Transaction'}
-          </h3>
+        <div className="px-6 py-4 border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between">
+          <div>
+            <h3 className="text-base font-bold text-slate-900 dark:text-white font-outfit">
+              {initialData ? 'Edit Transaction' : 'Log New Transaction'}
+            </h3>
+            <p className="text-[11px] text-slate-400">Record an inflow or expense in your ledger</p>
+          </div>
           <button
             onClick={onClose}
-            className="p-1 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Modal Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-          {/* Type Toggle */}
-          <div className="grid grid-cols-2 gap-2 bg-slate-100 dark:bg-slate-900 p-1 rounded-2xl">
+        <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+          {/* Segmented Type Toggle */}
+          <div className="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-white/[0.04] p-1 rounded-2xl border border-slate-200/60 dark:border-white/[0.06]">
             <button
               type="button"
               onClick={() => setType('expense')}
-              className={`py-2 rounded-xl font-semibold text-xs sm:text-sm transition-all ${
+              className={`py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
                 type === 'expense'
-                  ? 'bg-rose-500 text-white shadow-md'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-rose-500 text-white shadow-md shadow-rose-500/20'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
               }`}
             >
-              Expense
+              <ArrowUpRight className="w-3.5 h-3.5" /> Expense
             </button>
             <button
               type="button"
               onClick={() => setType('income')}
-              className={`py-2 rounded-xl font-semibold text-xs sm:text-sm transition-all ${
+              className={`py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
                 type === 'income'
-                  ? 'bg-emerald-500 text-slate-950 shadow-md'
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white'
               }`}
             >
-              Income
+              <ArrowDownLeft className="w-3.5 h-3.5" /> Income
             </button>
           </div>
 
-          {/* Amount & Date */}
+          {/* Amount + Quick Chips & Date */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                Amount (₹) *
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                Amount ({currency}) *
               </label>
               <input
                 type="number"
@@ -183,11 +158,24 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="0.00"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-semibold focus:outline-none focus:border-emerald-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-base font-extrabold font-outfit tabular-nums focus:outline-none focus:border-emerald-500"
               />
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {QUICK_AMOUNTS.map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => addQuickAmount(val)}
+                    className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-slate-100 dark:bg-white/[0.05] text-slate-600 dark:text-slate-300 hover:bg-emerald-500/15 hover:text-emerald-500 transition-colors"
+                  >
+                    +{currency}
+                    {val}
+                  </button>
+                ))}
+              </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
                 Date *
               </label>
               <input
@@ -195,53 +183,14 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500"
               />
-            </div>
-          </div>
-
-          {/* Category & Payment Method */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                Category *
-              </label>
-              <select
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500"
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                Payment Method *
-              </label>
-              <select
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500"
-              >
-                <option value="UPI">UPI</option>
-                <option value="Cash">Cash</option>
-                <option value="Credit Card">Credit Card</option>
-                <option value="Debit Card">Debit Card</option>
-                <option value="Net Banking">Net Banking</option>
-                <option value="Wallet">Wallet</option>
-                <option value="Other">Other</option>
-              </select>
             </div>
           </div>
 
           {/* Description */}
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+            <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
               Description *
             </label>
             <input
@@ -249,66 +198,82 @@ export const TransactionModal: React.FC<TransactionModalProps> = ({
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g. Dinner with friends, Starbucks coffee"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500"
+              placeholder="e.g. Groceries, Client Invoice, Coffee"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500"
             />
           </div>
 
-          {/* Location & Capture button */}
+          {/* Category */}
           <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                Location
-              </label>
-              <button
-                type="button"
-                onClick={handleGetCurrentLocation}
-                disabled={locating}
-                className="text-xs text-emerald-500 hover:text-emerald-400 font-semibold flex items-center gap-1 disabled:opacity-50"
-              >
-                {locating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MapPin className="w-3.5 h-3.5" />}
-                Use Current Location
-              </button>
+            <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+              Category *
+            </label>
+            <select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-[#141b29] border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500"
+            >
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Payment Method Chips */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+              Payment Method
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {PAYMENT_METHODS.map((method) => (
+                <button
+                  key={method}
+                  type="button"
+                  onClick={() => setPaymentMethod(method)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+                    paymentMethod === method
+                      ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-400'
+                      : 'bg-slate-50 dark:bg-white/[0.03] border-slate-200 dark:border-white/[0.08] text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-white/20'
+                  }`}
+                >
+                  {method}
+                </button>
+              ))}
             </div>
-            <input
-              type="text"
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="e.g. Ahmedabad, Starbucks CG Road"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500"
-            />
           </div>
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">
+            <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
               Notes (Optional)
             </label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Additional details..."
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500 resize-none"
+              placeholder="Add reference ID, tags, or context..."
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] text-slate-900 dark:text-white text-sm focus:outline-none focus:border-emerald-500 resize-none"
             />
           </div>
 
           {/* Submit Action */}
-          <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-200 dark:border-slate-700/80">
+          <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-200/80 dark:border-white/[0.06]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 rounded-xl text-xs font-semibold bg-emerald-500 hover:bg-emerald-600 text-slate-950 shadow-md shadow-emerald-500/20 flex items-center gap-2 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20 flex items-center gap-2 disabled:opacity-50"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              {initialData ? 'Update Transaction' : 'Save Transaction'}
+              {initialData ? 'Save Changes' : 'Add Transaction'}
             </button>
           </div>
         </form>

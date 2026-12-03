@@ -7,8 +7,11 @@ export async function getInsights(req: AuthRequest, res: Response) {
     const userId = req.user!.id;
     const db = await getDb();
 
+    const user = await db.get('SELECT currency FROM users WHERE id = ?', [userId]);
+    const currency = user?.currency || '₹';
+
     const now = new Date();
-    const currentMonth = now.toISOString().substring(0, 7); // e.g. "2026-09"
+    const currentMonth = now.toISOString().substring(0, 7);
     const currentDay = now.getDate();
 
     // Previous month string
@@ -54,7 +57,7 @@ export async function getInsights(req: AuthRequest, res: Response) {
       const avgDaily = Math.round(currSpend / currentDay);
       insights.push({
         id: '2',
-        title: `Your average daily spending is ₹${avgDaily.toLocaleString()} this month.`,
+        title: `Your average daily spending is ${currency}${avgDaily.toLocaleString()} this month.`,
         type: 'info',
         icon: 'Calendar',
       });
@@ -74,27 +77,23 @@ export async function getInsights(req: AuthRequest, res: Response) {
     if (topCatRes) {
       insights.push({
         id: '3',
-        title: `Your highest spending category is ${topCatRes.name} (₹${topCatRes.total.toLocaleString()}).`,
+        title: `Highest spending category: ${topCatRes.name} (${currency}${topCatRes.total.toLocaleString()}).`,
         type: 'info',
         icon: 'PieChart',
       });
     }
 
-    // 4. Food & dining specific insight
-    const foodCatRes = await db.get(
-      `SELECT SUM(t.amount) as total
-       FROM transactions t
-       JOIN categories c ON t.category_id = c.id
-       WHERE t.user_id = ? AND t.type = 'expense' AND (c.name LIKE '%Food%' OR c.name LIKE '%Dining%') AND t.date LIKE ?`,
-      [userId, `${currentMonth}%`]
+    // 4. Recurring commitments summary
+    const recRes = await db.get(
+      `SELECT COUNT(*) as count, SUM(amount) as total FROM recurring_expenses WHERE user_id = ? AND frequency = 'monthly'`,
+      [userId]
     );
-
-    if (foodCatRes?.total) {
+    if (recRes?.count > 0) {
       insights.push({
         id: '4',
-        title: `You spent ₹${foodCatRes.total.toLocaleString()} on food & dining this month.`,
+        title: `${recRes.count} monthly subscriptions total ${currency}${(recRes.total || 0).toLocaleString()}/mo.`,
         type: 'info',
-        icon: 'Utensils',
+        icon: 'Repeat',
       });
     }
 
@@ -106,36 +105,18 @@ export async function getInsights(req: AuthRequest, res: Response) {
       if (remaining >= 0) {
         insights.push({
           id: '5',
-          title: `You are ₹${remaining.toLocaleString()} below your total monthly budget.`,
+          title: `You are ${currency}${remaining.toLocaleString()} below your total monthly budget.`,
           type: 'positive',
           icon: 'CheckCircle',
         });
       } else {
         insights.push({
           id: '5',
-          title: `You have exceeded your total monthly budget by ₹${Math.abs(remaining).toLocaleString()}.`,
+          title: `You have exceeded your total monthly budget by ${currency}${Math.abs(remaining).toLocaleString()}.`,
           type: 'critical',
           icon: 'AlertTriangle',
         });
       }
-    }
-
-    // 6. Top location spend insight
-    const topLocRes = await db.get(
-      `SELECT location, SUM(amount) as total
-       FROM transactions
-       WHERE user_id = ? AND type = 'expense' AND location IS NOT NULL AND location != ''
-       GROUP BY location ORDER BY total DESC LIMIT 1`,
-      [userId]
-    );
-
-    if (topLocRes) {
-      insights.push({
-        id: '6',
-        title: `Your top spending location is ${topLocRes.location} with ₹${topLocRes.total.toLocaleString()} spent.`,
-        type: 'info',
-        icon: 'MapPin',
-      });
     }
 
     return res.json({ success: true, insights });

@@ -104,55 +104,6 @@ export async function getCategoryAnalytics(req: AuthRequest, res: Response) {
   }
 }
 
-export async function getLocationAnalytics(req: AuthRequest, res: Response) {
-  try {
-    const userId = req.user!.id;
-    const db = await getDb();
-
-    const locations = await db.all(
-      `SELECT
-         location,
-         AVG(latitude) as latitude,
-         AVG(longitude) as longitude,
-         SUM(amount) as total_amount,
-         COUNT(id) as transaction_count
-       FROM transactions
-       WHERE user_id = ? AND location IS NOT NULL AND location != '' AND type = 'expense'
-       GROUP BY location
-       ORDER BY total_amount DESC`,
-      [userId]
-    );
-
-    // For each location, get top category breakdown
-    const enrichedLocations = await Promise.all(
-      locations.map(async (loc) => {
-        const topCategories = await db.all(
-          `SELECT c.name, SUM(t.amount) as amount
-           FROM transactions t
-           JOIN categories c ON t.category_id = c.id
-           WHERE t.user_id = ? AND t.location = ? AND t.type = 'expense'
-           GROUP BY c.name
-           ORDER BY amount DESC LIMIT 3`,
-          [userId, loc.location]
-        );
-
-        return {
-          location: loc.location,
-          latitude: loc.latitude || 23.0225, // default fallback
-          longitude: loc.longitude || 72.5714,
-          total_amount: loc.total_amount,
-          transaction_count: loc.transaction_count,
-          categories: topCategories,
-        };
-      })
-    );
-
-    return res.json({ success: true, locations: enrichedLocations });
-  } catch (error: any) {
-    return res.status(500).json({ success: false, message: error.message });
-  }
-}
-
 export async function getMonthlyAnalytics(req: AuthRequest, res: Response) {
   try {
     const userId = req.user!.id;

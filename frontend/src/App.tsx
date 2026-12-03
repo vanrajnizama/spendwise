@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
@@ -15,11 +15,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Transactions } from './pages/Transactions';
 import { Budgets } from './pages/Budgets';
 import { Analytics } from './pages/Analytics';
-import { SpendingMap } from './pages/SpendingMap';
 import { RecurringExpenses } from './pages/RecurringExpenses';
-import { Categories } from './pages/Categories';
-import { MonthlyReport } from './pages/MonthlyReport';
-import { NotificationsPage } from './pages/NotificationsPage';
 import { Profile } from './pages/Profile';
 import { Login } from './pages/Login';
 import { Register } from './pages/Register';
@@ -28,8 +24,9 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-slate-400 font-semibold text-sm">
-        Authenticating session...
+      <div className="min-h-screen bg-[#07090e] flex flex-col items-center justify-center gap-3 text-slate-400 font-medium text-xs">
+        <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+        <span>Loading SpendWise workspace...</span>
       </div>
     );
   }
@@ -43,13 +40,17 @@ const MainLayout: React.FC = () => {
   const { user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Modal states
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
 
-  const fetchCategories = async () => {
+  const triggerRefresh = useCallback(() => {
+    setRefreshKey((k) => k + 1);
+  }, []);
+
+  const fetchCategories = useCallback(async () => {
     try {
       const res = await apiRequest<{ success: boolean; categories: Category[] }>('/categories');
       if (res.success) {
@@ -58,30 +59,18 @@ const MainLayout: React.FC = () => {
     } catch (err) {
       console.error(err);
     }
-  };
-
-  const fetchUnreadCount = async () => {
-    try {
-      const res = await apiRequest<{ success: boolean; unreadCount: number }>('/notifications');
-      if (res.success) {
-        setUnreadNotifications(res.unreadCount);
-      }
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  }, []);
 
   useEffect(() => {
     if (user) {
       fetchCategories();
-      fetchUnreadCount();
     }
-  }, [user]);
+  }, [user, fetchCategories]);
 
   // Keyboard shortcut listener for ⌘K / Ctrl+K
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setIsSearchModalOpen((prev) => !prev);
       }
@@ -95,17 +84,16 @@ const MainLayout: React.FC = () => {
       method: 'POST',
       body: JSON.stringify(data),
     });
-    // Refresh page data by reloading or event trigger
-    window.location.reload();
+    triggerRefresh();
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-slate-900">
+    <div className="min-h-screen flex bg-[#f4f6fa] dark:bg-[#07090e] app-mesh-bg">
       {/* Sidebar */}
       <Sidebar
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
-        unreadNotifications={unreadNotifications}
+        onOpenAddModal={() => setIsAddModalOpen(true)}
       />
 
       {/* Main Content Area */}
@@ -114,30 +102,46 @@ const MainLayout: React.FC = () => {
           onOpenMobileMenu={() => setMobileOpen(true)}
           onOpenAddModal={() => setIsAddModalOpen(true)}
           onOpenSearchModal={() => setIsSearchModalOpen(true)}
+          refreshKey={refreshKey}
         />
 
-        <main className="flex-1 p-4 sm:p-6 md:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1380px] w-full mx-auto">
           <Routes>
-            <Route path="/" element={<Dashboard onOpenAddModal={() => setIsAddModalOpen(true)} />} />
+            <Route
+              path="/"
+              element={
+                <Dashboard
+                  onOpenAddModal={() => setIsAddModalOpen(true)}
+                  refreshKey={refreshKey}
+                />
+              }
+            />
             <Route
               path="/transactions"
               element={
                 <Transactions
                   onOpenAddModal={() => setIsAddModalOpen(true)}
                   categories={categories}
+                  refreshKey={refreshKey}
+                  onMutated={triggerRefresh}
                 />
               }
             />
-            <Route path="/budgets" element={<Budgets categories={categories} />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/spending-map" element={<SpendingMap />} />
-            <Route path="/recurring" element={<RecurringExpenses categories={categories} />} />
             <Route
-              path="/categories"
-              element={<Categories categories={categories} onRefresh={fetchCategories} />}
+              path="/budgets"
+              element={
+                <Budgets
+                  categories={categories}
+                  onRefreshCategories={fetchCategories}
+                  refreshKey={refreshKey}
+                />
+              }
             />
-            <Route path="/reports" element={<MonthlyReport />} />
-            <Route path="/notifications" element={<NotificationsPage />} />
+            <Route path="/analytics" element={<Analytics refreshKey={refreshKey} />} />
+            <Route
+              path="/recurring"
+              element={<RecurringExpenses categories={categories} onMutated={triggerRefresh} />}
+            />
             <Route path="/profile" element={<Profile />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

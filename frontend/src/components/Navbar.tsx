@@ -1,5 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { Menu, Search, Plus, Moon, Sun, Bell, LogOut, User as UserIcon, CheckCheck } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  Menu,
+  Search,
+  Plus,
+  Moon,
+  Sun,
+  Bell,
+  LogOut,
+  Settings,
+  CheckCheck,
+  Trash2,
+  AlertTriangle,
+  Repeat,
+  Sparkles,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { apiRequest } from '../api/client';
@@ -9,20 +24,45 @@ interface NavbarProps {
   onOpenMobileMenu: () => void;
   onOpenAddModal: () => void;
   onOpenSearchModal: () => void;
+  refreshKey?: number;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, onOpenAddModal, onOpenSearchModal }) => {
+const ROUTE_TITLES: Record<string, { title: string; subtitle: string }> = {
+  '/': { title: 'Overview', subtitle: 'Your live financial workspace' },
+  '/transactions': { title: 'Transactions', subtitle: 'Ledger, filters & statement exports' },
+  '/budgets': { title: 'Budgets & Categories', subtitle: 'Spending guardrails & custom tags' },
+  '/analytics': { title: 'Analytics & Reports', subtitle: 'Trends, breakdowns & monthly audit' },
+  '/recurring': { title: 'Subscriptions', subtitle: 'Automated recurring bills & burn rate' },
+  '/profile': { title: 'Settings', subtitle: 'Profile, currency, theme & security' },
+};
+
+export const Navbar: React.FC<NavbarProps> = ({
+  onOpenMobileMenu,
+  onOpenAddModal,
+  onOpenSearchModal,
+  refreshKey = 0,
+}) => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const location = useLocation();
 
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState<number>(0);
   const [showNotifications, setShowNotifications] = useState<boolean>(false);
   const [showProfileMenu, setShowProfileMenu] = useState<boolean>(false);
 
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const currentRoute = ROUTE_TITLES[location.pathname] || {
+    title: 'SpendWise',
+    subtitle: 'Personal Finance',
+  };
+
   const fetchNotifications = async () => {
     try {
-      const res = await apiRequest<{ success: boolean; notifications: NotificationItem[]; unreadCount: number }>('/notifications');
+      const res = await apiRequest<{ success: boolean; notifications: NotificationItem[]; unreadCount: number }>(
+        '/notifications'
+      );
       if (res.success) {
         setNotifications(res.notifications);
         setUnreadCount(res.unreadCount);
@@ -36,7 +76,19 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, onOpenAddModal
     if (user) {
       fetchNotifications();
     }
-  }, [user]);
+  }, [user, refreshKey]);
+
+  // Close popovers on outside click
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowNotifications(false);
+        setShowProfileMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const markAllRead = async () => {
     try {
@@ -48,87 +100,158 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, onOpenAddModal
     }
   };
 
+  const clearNotifications = async () => {
+    try {
+      await apiRequest('/notifications/clear', { method: 'DELETE' });
+      setUnreadCount(0);
+      setNotifications([]);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const getNotificationIcon = (type: NotificationItem['type']) => {
+    if (type === 'budget') return <AlertTriangle className="w-4 h-4 text-amber-500" />;
+    if (type === 'recurring') return <Repeat className="w-4 h-4 text-indigo-400" />;
+    return <Sparkles className="w-4 h-4 text-emerald-500" />;
+  };
+
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between">
-      {/* Left section: Mobile menu & Quick Search */}
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 h-16 bg-white/80 dark:bg-[#07090e]/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-white/[0.06] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+      {/* Left: Mobile trigger + Page Context */}
+      <div className="flex items-center gap-3 min-w-0">
         <button
           onClick={onOpenMobileMenu}
-          className="lg:hidden p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+          className="lg:hidden p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]"
+          aria-label="Open navigation menu"
         >
-          <Menu className="w-6 h-6" />
+          <Menu className="w-5 h-5" />
         </button>
 
-        {/* Global Search Bar */}
-        <button
-          onClick={onOpenSearchModal}
-          className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/60 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm transition-all duration-200 w-48 sm:w-64"
-        >
-          <Search className="w-4 h-4 text-slate-400 shrink-0" />
-          <span className="truncate">Search transactions, tags...</span>
-          <kbd className="hidden sm:inline-block ml-auto text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 px-1.5 py-0.5 rounded font-mono">⌘K</kbd>
-        </button>
+        <div className="hidden sm:block truncate">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white font-outfit leading-tight">
+            {currentRoute.title}
+          </h2>
+          <p className="text-[11px] text-slate-400 truncate">{currentRoute.subtitle}</p>
+        </div>
       </div>
 
-      {/* Right section: Action Controls */}
-      <div className="flex items-center gap-2.5 sm:gap-3">
+      {/* Right: Command Search + Actions */}
+      <div ref={dropdownRef} className="flex items-center gap-2 sm:gap-2.5">
+        {/* Global Command Search Bar */}
+        <button
+          onClick={onOpenSearchModal}
+          className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-white/[0.04] border border-slate-200/80 dark:border-white/[0.08] text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:border-slate-300 dark:hover:border-white/[0.15] text-xs transition-all w-40 sm:w-56 md:w-64"
+        >
+          <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span className="truncate">Search transactions...</span>
+          <kbd className="hidden sm:inline-block ml-auto text-[10px] bg-white dark:bg-white/[0.08] text-slate-500 dark:text-slate-300 px-1.5 py-0.5 rounded border border-slate-200 dark:border-white/[0.08] font-mono">
+            ⌘K
+          </kbd>
+        </button>
+
         {/* Quick Add Button */}
         <button
           onClick={onOpenAddModal}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold text-xs sm:text-sm shadow-md shadow-emerald-500/20 transition-all duration-200 active:scale-95"
+          className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-sm shadow-emerald-500/20 transition-all active:scale-95"
         >
-          <Plus className="w-4 h-4 stroke-[3]" />
-          <span className="hidden sm:inline">Add Expense</span>
+          <Plus className="w-3.5 h-3.5 stroke-[2.75]" />
+          <span>Quick Add</span>
         </button>
 
         {/* Dark / Light Mode Toggle */}
         <button
           onClick={toggleTheme}
-          className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-          title="Toggle Dark/Light Mode"
+          className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
+          title="Toggle Theme"
         >
-          {theme === 'dark' ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-slate-700" />}
+          {theme === 'dark' ? (
+            <Sun className="w-[18px] h-[18px] text-amber-400" />
+          ) : (
+            <Moon className="w-[18px] h-[18px] text-slate-700" />
+          )}
         </button>
 
-        {/* Notifications Center Dropdown */}
+        {/* Notifications Popover */}
         <div className="relative">
           <button
             onClick={() => {
-              setShowNotifications(!showNotifications);
+              setShowNotifications((prev) => !prev);
               setShowProfileMenu(false);
             }}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors relative"
+            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors relative"
+            title="Notifications"
           >
-            <Bell className="w-5 h-5" />
+            <Bell className="w-[18px] h-[18px]" />
             {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900" />
+              <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center ring-2 ring-white dark:ring-[#07090e]">
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </span>
             )}
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl z-50 overflow-hidden">
-              <div className="p-3.5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-800/50">
-                <span className="font-semibold text-sm text-slate-800 dark:text-slate-100">Notifications</span>
-                {unreadCount > 0 && (
-                  <button
-                    onClick={markAllRead}
-                    className="text-xs text-emerald-500 hover:text-emerald-400 flex items-center gap-1 font-medium"
-                  >
-                    <CheckCheck className="w-3.5 h-3.5" /> Mark all read
-                  </button>
-                )}
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-[#0e131d] border border-slate-200 dark:border-white/[0.08] rounded-2xl shadow-2xl z-50 overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-200/80 dark:border-white/[0.06] flex items-center justify-between bg-slate-50/70 dark:bg-white/[0.02]">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-xs text-slate-900 dark:text-white uppercase tracking-wider">
+                    Alerts & Activity
+                  </span>
+                  {unreadCount > 0 && (
+                    <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/15 text-emerald-500">
+                      {unreadCount} new
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  {unreadCount > 0 && (
+                    <button
+                      onClick={markAllRead}
+                      className="text-[11px] text-emerald-500 hover:text-emerald-400 flex items-center gap-1 font-semibold"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" /> Read all
+                    </button>
+                  )}
+                  {notifications.length > 0 && (
+                    <button
+                      onClick={clearNotifications}
+                      className="text-[11px] text-slate-400 hover:text-rose-400 flex items-center gap-1 font-medium"
+                      title="Clear all"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/50">
+              <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-white/[0.05]">
                 {notifications.length === 0 ? (
-                  <p className="p-6 text-center text-xs text-slate-400">No notifications</p>
+                  <div className="p-8 text-center">
+                    <Bell className="w-7 h-7 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+                    <p className="text-xs text-slate-400">You&apos;re all caught up!</p>
+                  </div>
                 ) : (
-                  notifications.slice(0, 5).map((n) => (
-                    <div key={n.id} className={`p-3.5 text-xs ${n.is_read ? 'opacity-70' : 'bg-emerald-500/5'}`}>
-                      <p className="font-semibold text-slate-800 dark:text-slate-200">{n.title}</p>
-                      <p className="text-slate-500 dark:text-slate-400 mt-0.5">{n.message}</p>
-                      <span className="text-[10px] text-slate-400 mt-1 block">
-                        {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
+                  notifications.slice(0, 12).map((n) => (
+                    <div
+                      key={n.id}
+                      className={`p-3.5 flex items-start gap-3 text-xs transition-colors ${
+                        n.is_read ? 'opacity-65' : 'bg-emerald-500/[0.04]'
+                      }`}
+                    >
+                      <div className="p-2 rounded-xl bg-slate-100 dark:bg-white/[0.05] shrink-0 mt-0.5">
+                        {getNotificationIcon(n.type)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-slate-900 dark:text-slate-100">{n.title}</p>
+                        <p className="text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">{n.message}</p>
+                        <span className="text-[10px] text-slate-400 mt-1 block">
+                          {new Date(n.created_at).toLocaleString([], {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
+                      </div>
                     </div>
                   ))
                 )}
@@ -141,36 +264,34 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenMobileMenu, onOpenAddModal
         <div className="relative">
           <button
             onClick={() => {
-              setShowProfileMenu(!showProfileMenu);
+              setShowProfileMenu((prev) => !prev);
               setShowNotifications(false);
             }}
-            className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="flex items-center gap-2 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-colors"
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 font-bold flex items-center justify-center text-xs">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 font-extrabold flex items-center justify-center text-xs shadow-sm">
               {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
             </div>
-            <span className="hidden md:inline font-medium text-sm text-slate-700 dark:text-slate-200">
-              {user?.name || 'User'}
-            </span>
           </button>
 
           {showProfileMenu && (
-            <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl z-50 p-2">
-              <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-700/60 mb-1">
-                <p className="font-semibold text-sm text-slate-800 dark:text-slate-200">{user?.name}</p>
-                <p className="text-xs text-slate-400 truncate">{user?.email}</p>
+            <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-[#0e131d] border border-slate-200 dark:border-white/[0.08] rounded-2xl shadow-2xl z-50 p-2">
+              <div className="px-3 py-2 border-b border-slate-100 dark:border-white/[0.06] mb-1">
+                <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{user?.name}</p>
+                <p className="text-[11px] text-slate-400 truncate">{user?.email}</p>
               </div>
-              <a
-                href="/profile"
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60"
+              <Link
+                to="/profile"
+                onClick={() => setShowProfileMenu(false)}
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.05]"
               >
-                <UserIcon className="w-4 h-4 text-slate-400" /> User Profile
-              </a>
+                <Settings className="w-4 h-4 text-slate-400" /> Account Settings
+              </Link>
               <button
                 onClick={logout}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
               >
-                <LogOut className="w-4 h-4 text-rose-500" /> Sign Out
+                <LogOut className="w-4 h-4" /> Sign Out
               </button>
             </div>
           )}

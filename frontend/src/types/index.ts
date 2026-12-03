@@ -96,15 +96,6 @@ export interface SummaryData {
   remainingMonthlyBudget: number;
 }
 
-export interface LocationSpend {
-  location: string;
-  latitude: number;
-  longitude: number;
-  total_amount: number;
-  transaction_count: number;
-  categories: { name: string; amount: number }[];
-}
-
 export interface MonthlyReportData {
   month: string;
   user: User;
@@ -115,7 +106,6 @@ export interface MonthlyReportData {
   avgDailySpending: number;
   daysCount: number;
   topCategories: { name: string; color: string; amount: number; count: number }[];
-  topLocations: { location: string; amount: number; count: number }[];
   largestTransaction?: Transaction;
   budgetPerformanceScore: number;
   budgetBreakdown: { category: string; limit: number; spent: number; status: string }[];

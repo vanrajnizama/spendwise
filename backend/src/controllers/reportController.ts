@@ -41,16 +41,6 @@ export async function getMonthlyReport(req: AuthRequest, res: Response) {
       [userId, `${targetMonth}%`]
     );
 
-    // Top 5 Locations
-    const topLocations = await db.all(
-      `SELECT location, SUM(amount) as amount, COUNT(id) as count
-       FROM transactions
-       WHERE user_id = ? AND type = 'expense' AND location IS NOT NULL AND location != '' AND date LIKE ?
-       GROUP BY location
-       ORDER BY amount DESC LIMIT 5`,
-      [userId, `${targetMonth}%`]
-    );
-
     // Largest Single Transaction
     const largestTransaction = await db.get(
       `SELECT t.*, c.name as category_name
@@ -114,7 +104,6 @@ export async function getMonthlyReport(req: AuthRequest, res: Response) {
         avgDailySpending,
         daysCount: activeDays,
         topCategories,
-        topLocations,
         largestTransaction,
         budgetPerformanceScore,
         budgetBreakdown,

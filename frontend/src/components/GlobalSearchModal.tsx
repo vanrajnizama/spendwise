@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Search, X, Receipt } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { apiRequest } from '../api/client';
 import { Transaction } from '../types';
+import { useAuth } from '../context/AuthContext';
+import { formatCurrency, formatDisplayDate } from '../utils/format';
+import { CategoryIcon } from './CategoryIcon';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -9,9 +12,28 @@ interface GlobalSearchModalProps {
 }
 
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, onClose }) => {
+  const { user } = useAuth();
+  const currency = user?.currency || '₹';
+
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setQuery('');
+      setResults([]);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, onClose]);
 
   useEffect(() => {
     if (!query.trim()) {
@@ -33,7 +55,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
       } finally {
         setLoading(false);
       }
-    }, 250);
+    }, 220);
 
     return () => clearTimeout(timer);
   }, [query]);
@@ -41,64 +63,75 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-16 p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden">
-        {/* Search Header Input */}
-        <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex items-center gap-3">
-          <Search className="w-5 h-5 text-slate-400 shrink-0" />
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 p-4 bg-slate-950/70 backdrop-blur-md"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white dark:bg-[#0e131d] border border-slate-200 dark:border-white/[0.09] rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="p-4 border-b border-slate-200/80 dark:border-white/[0.06] flex items-center gap-3">
+          <Search className="w-4 h-4 text-emerald-500 shrink-0" />
           <input
             type="text"
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by description, category, location, amount (e.g. Starbucks, ₹850, UPI)..."
+            placeholder="Search by description, category, payment method, or amount..."
             className="w-full bg-transparent text-slate-900 dark:text-white placeholder-slate-400 text-sm focus:outline-none"
           />
           <button
             onClick={onClose}
-            className="p-1 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.06]"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Results List */}
-        <div className="max-h-96 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700/50 p-2">
-          {loading && <p className="p-6 text-center text-xs text-slate-400">Searching...</p>}
+        <div className="max-h-96 overflow-y-auto divide-y divide-slate-100 dark:divide-white/[0.05] p-2">
+          {loading && <p className="p-6 text-center text-xs text-slate-400">Searching ledger...</p>}
           {!loading && query && results.length === 0 && (
-            <p className="p-6 text-center text-xs text-slate-400">No matching transactions found.</p>
+            <p className="p-8 text-center text-xs text-slate-400">No matching transactions found.</p>
           )}
           {!query && (
             <div className="p-8 text-center text-xs text-slate-400">
-              Type keywords to search across description, category, payment method or location
+              Type keywords to search across descriptions, categories, payment methods, or amounts
             </div>
           )}
 
           {results.map((t) => (
             <div
               key={t.id}
-              className="p-3.5 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700/50 flex items-center justify-between transition-colors"
+              className="p-3 rounded-2xl hover:bg-slate-50 dark:hover:bg-white/[0.04] flex items-center justify-between gap-3 transition-colors"
             >
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                  <Receipt className="w-4 h-4" />
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: `${t.category_color}18`,
+                    color: t.category_color,
+                  }}
+                >
+                  <CategoryIcon icon={t.category_icon} className="w-4 h-4" />
                 </div>
-                <div>
-                  <p className="font-semibold text-sm text-slate-900 dark:text-white">{t.description}</p>
-                  <p className="text-xs text-slate-400">
-                    {t.category_name} • {t.payment_method} {t.location ? `• ${t.location}` : ''}
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm text-slate-900 dark:text-white truncate">{t.description}</p>
+                  <p className="text-[11px] text-slate-400 truncate">
+                    {t.category_name} • {t.payment_method}
                   </p>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <span
-                  className={`font-bold text-sm font-outfit ${
+                  className={`font-bold text-sm font-outfit tabular-nums ${
                     t.type === 'income' ? 'text-emerald-500' : 'text-slate-900 dark:text-white'
                   }`}
                 >
-                  {t.type === 'income' ? '+' : '-'}₹{t.amount.toLocaleString()}
+                  {t.type === 'income' ? '+' : '-'}
+                  {formatCurrency(t.amount, currency)}
                 </span>
-                <span className="block text-[10px] text-slate-400">{t.date}</span>
+                <span className="block text-[10px] text-slate-400">{formatDisplayDate(t.date)}</span>
               </div>
             </div>
           ))}
