@@ -107,13 +107,72 @@ export async function initDb(): Promise<void> {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS accounts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      type TEXT CHECK(type IN ('bank', 'wallet', 'cash', 'credit')) NOT NULL DEFAULT 'bank',
+      institution TEXT,
+      balance REAL NOT NULL DEFAULT 0,
+      last_four TEXT,
+      color TEXT DEFAULT '#16A878',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS savings_goals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      target_amount REAL NOT NULL,
+      current_amount REAL NOT NULL DEFAULT 0,
+      target_date TEXT,
+      category TEXT DEFAULT 'General',
+      color TEXT DEFAULT '#16A878',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS goal_contributions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      goal_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      amount REAL NOT NULL,
+      note TEXT,
+      date TEXT NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (goal_id) REFERENCES savings_goals(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS shared_expenses (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      title TEXT NOT NULL,
+      total_amount REAL NOT NULL,
+      your_share REAL NOT NULL,
+      participant_name TEXT NOT NULL,
+      paid_by TEXT CHECK(paid_by IN ('you', 'participant')) NOT NULL DEFAULT 'you',
+      status TEXT CHECK(status IN ('pending', 'settled')) NOT NULL DEFAULT 'pending',
+      date TEXT NOT NULL,
+      notes TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+
     CREATE INDEX IF NOT EXISTS idx_transactions_user_date ON transactions(user_id, date);
     CREATE INDEX IF NOT EXISTS idx_transactions_category ON transactions(category_id);
     CREATE INDEX IF NOT EXISTS idx_budgets_user ON budgets(user_id);
     CREATE INDEX IF NOT EXISTS idx_recurring_user ON recurring_expenses(user_id);
+    CREATE INDEX IF NOT EXISTS idx_accounts_user ON accounts(user_id);
+    CREATE INDEX IF NOT EXISTS idx_goals_user ON savings_goals(user_id);
+    CREATE INDEX IF NOT EXISTS idx_shared_user ON shared_expenses(user_id);
   `);
 
   await seedDefaultData(db);
+  await seedExtendedDemoData(db);
 }
 
 async function seedDefaultData(db: Database) {
@@ -221,6 +280,66 @@ async function seedDefaultData(db: Database) {
     await db.run(
       `INSERT INTO notifications (user_id, title, message, type) VALUES (?, ?, ?, ?)`,
       [userId, 'Welcome to SpendWise!', 'Explore your financial insights, category budgets, and analytics.', 'system']
+    );
+  }
+}
+
+async function seedExtendedDemoData(db: Database) {
+  const demoUser = await db.get('SELECT id FROM users WHERE email = ?', ['demo@spendwise.com']);
+  if (!demoUser) return;
+
+  const userId = demoUser.id;
+
+  const accountCount = await db.get('SELECT COUNT(*) as c FROM accounts WHERE user_id = ?', [userId]);
+  if ((accountCount?.c || 0) === 0) {
+    await db.run(
+      `INSERT INTO accounts (user_id, name, type, institution, balance, last_four, color) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [userId, 'HDFC Primary Savings', 'bank', 'HDFC Bank', 84500, '4821', '#16A878']
+    );
+    await db.run(
+      `INSERT INTO accounts (user_id, name, type, institution, balance, last_four, color) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [userId, 'ICICI Wealth Checking', 'bank', 'ICICI Bank', 28400, '9104', '#064E3B']
+    );
+    await db.run(
+      `INSERT INTO accounts (user_id, name, type, institution, balance, last_four, color) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [userId, 'UPI & Cash Wallet', 'wallet', 'Digital / Cash', 11600, null, '#0EA5E9']
+    );
+  }
+
+  const goalCount = await db.get('SELECT COUNT(*) as c FROM savings_goals WHERE user_id = ?', [userId]);
+  if ((goalCount?.c || 0) === 0) {
+    const g1 = await db.run(
+      `INSERT INTO savings_goals (user_id, title, target_amount, current_amount, target_date, category, color) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [userId, 'Emergency Reserve Fund', 150000, 95000, '2027-06-30', 'Safety Net', '#16A878']
+    );
+    await db.run(
+      `INSERT INTO goal_contributions (goal_id, user_id, amount, note, date) VALUES (?, ?, ?, ?, ?)`,
+      [g1.lastID, userId, 50000, 'Initial reserve allocation', '2026-09-01']
+    );
+    await db.run(
+      `INSERT INTO goal_contributions (goal_id, user_id, amount, note, date) VALUES (?, ?, ?, ?, ?)`,
+      [g1.lastID, userId, 45000, 'Monthly bonus transfer', '2026-11-05']
+    );
+
+    const g2 = await db.run(
+      `INSERT INTO savings_goals (user_id, title, target_amount, current_amount, target_date, category, color) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [userId, 'MacBook Pro Upgrade', 180000, 72000, '2027-03-15', 'Equipment', '#0EA5E9']
+    );
+    await db.run(
+      `INSERT INTO goal_contributions (goal_id, user_id, amount, note, date) VALUES (?, ?, ?, ?, ?)`,
+      [g2.lastID, userId, 72000, 'Freelance milestone savings', '2026-10-12']
+    );
+  }
+
+  const sharedCount = await db.get('SELECT COUNT(*) as c FROM shared_expenses WHERE user_id = ?', [userId]);
+  if ((sharedCount?.c || 0) === 0) {
+    await db.run(
+      `INSERT INTO shared_expenses (user_id, title, total_amount, your_share, participant_name, paid_by, status, date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, 'Weekend Dinner at Havmor', 2400, 1200, 'Aarav Patel', 'you', 'pending', '2026-12-01', 'Split 50/50']
+    );
+    await db.run(
+      `INSERT INTO shared_expenses (user_id, title, total_amount, your_share, participant_name, paid_by, status, date, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, 'Fiber Internet & Utilities', 1800, 900, 'Rohan Mehta', 'participant', 'settled', '2026-11-28', 'Settled via UPI']
     );
   }
 }

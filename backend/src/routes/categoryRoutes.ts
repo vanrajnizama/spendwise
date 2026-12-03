@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { getCategories, createCategory } from '../controllers/categoryController';
+import { getCategories, createCategory, deleteCategory } from '../controllers/categoryController';
 import { authenticateToken } from '../middleware/authMiddleware';
 
 const router = Router();
@@ -8,5 +8,6 @@ router.use(authenticateToken);
 
 router.get('/', getCategories);
 router.post('/', createCategory);
+router.delete('/:id', deleteCategory);
 
 export default router;

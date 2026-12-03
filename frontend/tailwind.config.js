@@ -8,30 +8,31 @@ export default {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#ecfdf5',
-          100: '#d1fae5',
-          400: '#34d399',
-          500: '#10b981',
-          600: '#059669',
-          700: '#047857',
+        emeraldBrand: {
+          DEFAULT: '#16A878',
+          dark: '#064E3B',
+          deep: '#052E25',
+          tint: '#E8F7F1',
         },
-        surface: {
-          light: '#ffffff',
-          dark: '#0e131d',
-          elevated: '#141b29',
-        }
+        fintech: {
+          bg: '#F6FBF8',
+          card: '#FFFFFF',
+          text: '#142B36',
+          muted: '#64748B',
+          border: '#E5EDE9',
+          income: '#16A878',
+          expense: '#EF6461',
+          warning: '#F59E0B',
+          darkBg: '#052E25',
+          darkCard: '#08382D',
+          darkBorder: '#134B3E',
+        },
       },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-        outfit: ['Outfit', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        outfit: ['"Plus Jakarta Sans"', 'Outfit', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
-      boxShadow: {
-        'glow-emerald': '0 0 30px -8px rgba(16, 185, 129, 0.35)',
-        'bento': '0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08)',
-        'bento-dark': '0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.65)',
-      }
     },
   },
   plugins: [],

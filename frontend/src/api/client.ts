@@ -4,7 +4,9 @@ export async function apiRequest<T>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = localStorage.getItem('spendwise_token');
+  const token =
+    localStorage.getItem('spendwise_token') ||
+    sessionStorage.getItem('spendwise_token');
 
   const headers: HeadersInit = {
     'Content-Type': 'application/json',

@@ -4,21 +4,21 @@
 
 @layer base {
   body {
-    @apply bg-[#f4f6fa] dark:bg-[#07090e] text-slate-900 dark:text-slate-100 font-sans antialiased transition-colors duration-200;
+    @apply bg-[#F6FBF8] dark:bg-[#052E25] text-[#142B36] dark:text-[#ECFDF5] font-sans antialiased transition-colors duration-200;
   }
 }
 
-/* Ambient App Canvas Mesh */
+/* Subtle Emerald Fintech Ambient Canvas */
 .app-mesh-bg {
   background-image:
-    radial-gradient(at 15% 0%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
-    radial-gradient(at 85% 5%, rgba(99, 102, 241, 0.07) 0px, transparent 45%);
+    radial-gradient(at 10% 0%, rgba(22, 168, 120, 0.06) 0px, transparent 45%),
+    radial-gradient(at 90% 10%, rgba(6, 78, 59, 0.04) 0px, transparent 40%);
 }
 
 .dark .app-mesh-bg {
   background-image:
-    radial-gradient(at 18% -5%, rgba(16, 185, 129, 0.12) 0px, transparent 48%),
-    radial-gradient(at 85% 0%, rgba(56, 189, 248, 0.07) 0px, transparent 42%);
+    radial-gradient(at 15% 0%, rgba(22, 168, 120, 0.14) 0px, transparent 48%),
+    radial-gradient(at 88% 8%, rgba(6, 78, 59, 0.25) 0px, transparent 44%);
 }
 
 /* Custom Scrollbar */
@@ -30,41 +30,97 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-slate-300/80 dark:bg-slate-700/80 rounded-full;
+  @apply bg-[#CBD8D1] dark:bg-[#165345] rounded-full;
 }
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-slate-400 dark:bg-slate-600;
+  @apply bg-[#9FB8AC] dark:bg-[#16A878];
 }
 
 @layer components {
-  /* Modern Bento Card System */
-  .bento-card {
-    @apply bg-white dark:bg-[#0e131d]/95 backdrop-blur-xl border border-slate-200/80 dark:border-white/[0.07] rounded-2xl;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(15, 23, 42, 0.08);
-  }
-
-  .dark .bento-card {
-    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.65);
-  }
-
-  .bento-card-hover {
-    @apply transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-500/40 dark:hover:border-emerald-400/30 hover:shadow-lg;
-  }
-
-  .dark .bento-card-hover:hover {
-    box-shadow: 0 0 30px -8px rgba(16, 185, 129, 0.35), 0 12px 32px -12px rgba(0, 0, 0, 0.65);
-  }
-
-  /* Backward-compatible alias */
+  /* Core Fintech Card (16px radius, crisp #E5EDE9 border, subtle shadow) */
+  .bento-card,
   .glass-card {
-    @apply bento-card;
+    @apply bg-white dark:bg-[#08382D] border border-[#E5EDE9] dark:border-[#144E40] rounded-2xl transition-colors duration-200;
+    box-shadow: 0 1px 2px rgba(20, 43, 54, 0.03), 0 8px 20px -12px rgba(20, 43, 54, 0.08);
   }
 
+  .dark .bento-card,
+  .dark .glass-card {
+    box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 12px 28px -12px rgba(2, 20, 15, 0.55);
+  }
+
+  .bento-card-hover,
   .glass-card-hover {
-    @apply bento-card-hover;
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:border-[#16A878]/50 dark:hover:border-[#16A878]/60;
+  }
+
+  .bento-card-hover:hover,
+  .glass-card-hover:hover {
+    box-shadow: 0 6px 22px -10px rgba(22, 168, 120, 0.18);
+  }
+
+  .btn-emerald {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#16A878] hover:bg-[#139469] text-white font-semibold text-xs sm:text-sm transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+    box-shadow: 0 4px 12px -4px rgba(22, 168, 120, 0.4);
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-[#062C23] border border-[#E5EDE9] dark:border-[#144E40] text-[#142B36] dark:text-[#ECFDF5] hover:border-[#16A878]/50 font-semibold text-xs transition-all duration-200;
+  }
+
+  .input-fintech {
+    @apply w-full px-3.5 py-2.5 rounded-xl bg-[#F6FBF8] dark:bg-[#052E25] border border-[#E5EDE9] dark:border-[#144E40] text-sm text-[#142B36] dark:text-[#ECFDF5] placeholder-[#64748B] focus:outline-none focus:border-[#16A878] focus:ring-2 focus:ring-[#16A878]/20 transition-all;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: pageFadeIn 0.25s ease-out both;
+}
+
+@keyframes authFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes authFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-auth-enter {
+  animation: authFadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-auth-float {
+  animation: authFloat 5.5s ease-in-out infinite;
+}
+
+.animate-auth-float-delayed {
+  animation: authFloat 6.5s ease-in-out 1.2s infinite;
 }

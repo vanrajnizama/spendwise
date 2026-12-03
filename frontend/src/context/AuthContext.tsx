@@ -6,7 +6,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   register: (data: { name: string; email: string; password: string; currency?: string; monthly_income?: number }) => Promise<void>;
   logout: () => void;
   updateUser: (updatedUser: Partial<User>) => void;
@@ -14,9 +14,13 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function getStoredToken(): string | null {
+  return localStorage.getItem('spendwise_token') || sessionStorage.getItem('spendwise_token');
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(localStorage.getItem('spendwise_token'));
+  const [token, setToken] = useState<string | null>(getStoredToken);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -38,14 +42,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     loadUser();
   }, [token]);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, rememberMe: boolean = true) => {
     const res = await apiRequest<{ success: boolean; token: string; user: User }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     });
 
     if (res.success) {
-      localStorage.setItem('spendwise_token', res.token);
+      if (rememberMe) {
+        localStorage.setItem('spendwise_token', res.token);
+        sessionStorage.removeItem('spendwise_token');
+      } else {
+        sessionStorage.setItem('spendwise_token', res.token);
+        localStorage.removeItem('spendwise_token');
+      }
       setToken(res.token);
       setUser(res.user);
     }
@@ -59,6 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (res.success) {
       localStorage.setItem('spendwise_token', res.token);
+      sessionStorage.removeItem('spendwise_token');
       setToken(res.token);
       setUser(res.user);
     }
@@ -66,6 +77,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = () => {
     localStorage.removeItem('spendwise_token');
+    sessionStorage.removeItem('spendwise_token');
     setToken(null);
     setUser(null);
   };

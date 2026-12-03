@@ -113,3 +113,56 @@ export async function getMonthlyReport(req: AuthRequest, res: Response) {
     return res.status(500).json({ success: false, message: error.message });
   }
 }
+
+export async function getAnnualReport(req: AuthRequest, res: Response) {
+  try {
+    const userId = req.user!.id;
+    const year = (req.query.year as string) || new Date().getFullYear().toString();
+    const db = await getDb();
+
+    const user = await db.get('SELECT name, email, currency, monthly_income FROM users WHERE id = ?', [userId]);
+
+    const monthlyBreakdown = await db.all(
+      `SELECT
+         SUBSTR(date, 1, 7) as month,
+         SUM(CASE WHEN type = 'income' THEN amount ELSE 0 END) as income,
+         SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END) as expense
+       FROM transactions
+       WHERE user_id = ? AND date LIKE ?
+       GROUP BY month
+       ORDER BY month ASC`,
+      [userId, `${year}-%`]
+    );
+
+    const totalIncome = monthlyBreakdown.reduce((s, m) => s + (m.income || 0), 0);
+    const totalExpenses = monthlyBreakdown.reduce((s, m) => s + (m.expense || 0), 0);
+    const netSavings = totalIncome - totalExpenses;
+    const savingsRate = totalIncome > 0 ? Number(((netSavings / totalIncome) * 100).toFixed(1)) : 0;
+
+    const topCategories = await db.all(
+      `SELECT c.name, c.color, SUM(t.amount) as amount, COUNT(t.id) as count
+       FROM transactions t
+       JOIN categories c ON t.category_id = c.id
+       WHERE t.user_id = ? AND t.type = 'expense' AND t.date LIKE ?
+       GROUP BY c.name
+       ORDER BY amount DESC LIMIT 8`,
+      [userId, `${year}-%`]
+    );
+
+    return res.json({
+      success: true,
+      annualReport: {
+        year,
+        user,
+        totalIncome,
+        totalExpenses,
+        netSavings,
+        savingsRate,
+        monthlyBreakdown,
+        topCategories,
+      },
+    });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+}

@@ -51,3 +51,29 @@ export async function createCategory(req: AuthRequest, res: Response) {
     return res.status(500).json({ success: false, message: error.message });
   }
 }
+
+export async function deleteCategory(req: AuthRequest, res: Response) {
+  try {
+    const userId = req.user!.id;
+    const { id } = req.params;
+    const db = await getDb();
+
+    const category = await db.get('SELECT * FROM categories WHERE id = ? AND user_id = ?', [id, userId]);
+    if (!category) {
+      return res.status(404).json({ success: false, message: 'Category not found.' });
+    }
+    if (category.is_default === 1) {
+      return res.status(400).json({ success: false, message: 'Default system categories cannot be deleted.' });
+    }
+
+    const used = await db.get('SELECT COUNT(*) as c FROM transactions WHERE category_id = ? AND user_id = ?', [id, userId]);
+    if ((used?.c || 0) > 0) {
+      return res.status(400).json({ success: false, message: 'Category is used by existing transactions.' });
+    }
+
+    await db.run('DELETE FROM categories WHERE id = ? AND user_id = ?', [id, userId]);
+    return res.json({ success: true, message: 'Category deleted' });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+}

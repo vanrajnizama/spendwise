@@ -31,8 +31,6 @@ export interface Transaction {
   date: string;
   payment_method: string;
   location?: string;
-  latitude?: number;
-  longitude?: number;
   notes?: string;
   created_at?: string;
 }
@@ -109,4 +107,61 @@ export interface MonthlyReportData {
   largestTransaction?: Transaction;
   budgetPerformanceScore: number;
   budgetBreakdown: { category: string; limit: number; spent: number; status: string }[];
+}
+
+export interface AnnualReportData {
+  year: string;
+  user: User;
+  totalIncome: number;
+  totalExpenses: number;
+  netSavings: number;
+  savingsRate: number;
+  monthlyBreakdown: { month: string; income: number; expense: number }[];
+  topCategories: { name: string; color: string; amount: number; count: number }[];
+}
+
+export interface Account {
+  id: number;
+  user_id: number;
+  name: string;
+  type: 'bank' | 'wallet' | 'cash' | 'credit';
+  institution?: string;
+  balance: number;
+  last_four?: string;
+  color: string;
+  created_at?: string;
+}
+
+export interface GoalContribution {
+  id: number;
+  goal_id: number;
+  amount: number;
+  note?: string;
+  date: string;
+}
+
+export interface SavingsGoal {
+  id: number;
+  user_id: number;
+  title: string;
+  target_amount: number;
+  current_amount: number;
+  target_date?: string;
+  category: string;
+  color: string;
+  progress: number;
+  contributions: GoalContribution[];
+}
+
+export interface SharedExpense {
+  id: number;
+  user_id: number;
+  title: string;
+  total_amount: number;
+  your_share: number;
+  participant_name: string;
+  paid_by: 'you' | 'participant';
+  status: 'pending' | 'settled';
+  date: string;
+  notes?: string;
 }

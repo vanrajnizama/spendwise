@@ -14,6 +14,9 @@ import analyticsRoutes from './routes/analyticsRoutes';
 import insightsRoutes from './routes/insightsRoutes';
 import notificationRoutes from './routes/notificationRoutes';
 import reportRoutes from './routes/reportRoutes';
+import accountRoutes from './routes/accountRoutes';
+import savingsGoalRoutes from './routes/savingsGoalRoutes';
+import sharedExpenseRoutes from './routes/sharedExpenseRoutes';
 
 dotenv.config();
 
@@ -44,6 +47,9 @@ app.use('/api/analytics', analyticsRoutes);
 app.use('/api/insights', insightsRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/accounts', accountRoutes);
+app.use('/api/savings-goals', savingsGoalRoutes);
+app.use('/api/shared-expenses', sharedExpenseRoutes);
 
 // Base Health Endpoint
 app.get('/api/health', (req, res) => {
